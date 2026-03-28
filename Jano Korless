@@ -1,0 +1,202 @@
+-- =============================================================================
+-- Jano Korless Hub - V3 FINAL (NO MORPH - STABLE)
+-- by janoozy
+-- =============================================================================
+
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+WindUI.TransparencyValue = 0.2
+
+-- ========== FLOATING BUTTON ==========
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(0, 50, 0, 30)
+ToggleButton.Position = UDim2.new(0, 10, 0, 10)
+ToggleButton.Text = "👁️"
+ToggleButton.BackgroundColor3 = Color3.fromRGB(30, 20, 20)
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 16
+ToggleButton.Parent = game:GetService("CoreGui")
+ToggleButton.ZIndex = 9999
+ToggleButton.Draggable = true
+
+-- WINDOW SETUP
+local Window = WindUI:CreateWindow({
+    Title = "Jano Korless",
+    SubTitle = "Player Edition",
+    Icon = "github",
+    Folder = "JanoKorlessData",
+    Size = UDim2.fromOffset(580, 650),
+    Background = "rbxassetid://11041446595",
+    Acrylic = false,
+    MinimizeKey = Enum.KeyCode.F6,
+})
+
+task.wait(0.5)
+WindUI:SetTheme("Crimson")
+
+-- ========== SERVICES & VARS ==========
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local Workspace = game:GetService("Workspace")
+local PlayerGui = LP:WaitForChild("PlayerGui")
+
+local LEFT_MESH, RIGHT_MESH = "rbxassetid://101851582", "rbxassetid://101851696"
+local KORBLOX_TEX = "rbxassetid://101851254"
+
+local leftSelf, leftAll = false, false
+local rightSelf, rightAll = false, false
+local headlessSelf, headlessAll = false, false
+local specificEffects = {} 
+
+-- ========== CORE FUNCTIONS ==========
+local function applyLeftLeg(char, enable)
+    if not char then return end
+    local leg = char:FindFirstChild("Left Leg") or char:FindFirstChild("LeftUpperLeg")
+    if not leg then return end
+    local mesh = leg:FindFirstChildOfClass("SpecialMesh") or Instance.new("SpecialMesh", leg)
+    mesh.MeshType = Enum.MeshType.FileMesh
+    mesh.MeshId = enable and LEFT_MESH or ""
+    mesh.TextureId = enable and KORBLOX_TEX or ""
+end
+
+local function applyRightLeg(char, enable)
+    if not char then return end
+    local leg = char:FindFirstChild("Right Leg") or char:FindFirstChild("RightUpperLeg")
+    if not leg then return end
+    local mesh = leg:FindFirstChildOfClass("SpecialMesh") or Instance.new("SpecialMesh", leg)
+    mesh.MeshType = Enum.MeshType.FileMesh
+    mesh.MeshId = enable and RIGHT_MESH or ""
+    mesh.TextureId = enable and KORBLOX_TEX or ""
+end
+
+local function applyHeadless(char, enable)
+    if not char then return end
+    local head = char:FindFirstChild("Head")
+    if head then
+        head.Transparency = enable and 1 or 0
+        local face = head:FindFirstChildOfClass("Decal")
+        if face then face.Transparency = enable and 1 or 0 end
+    end
+end
+
+local function isDummyCharacter(char)
+    if not char or not char:IsA("Model") or not char:FindFirstChild("Humanoid") then return false end
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr.Character == char then return false end
+    end
+    return true
+end
+
+-- ========== MONITOR LOOP (ANTI-RESET) ==========
+task.spawn(function()
+    while task.wait(0.5) do
+        -- 1. Apply ke Diri Sendiri
+        if LP.Character then
+            if leftSelf then applyLeftLeg(LP.Character, true) end
+            if rightSelf then applyRightLeg(LP.Character, true) end
+            if headlessSelf then applyHeadless(LP.Character, true) end
+        end
+
+        -- 2. Apply ke Semua Player (All)
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr ~= LP and plr.Character then
+                if leftAll then applyLeftLeg(plr.Character, true) end
+                if rightAll then applyRightLeg(plr.Character, true) end
+                if headlessAll then applyHeadless(plr.Character, true) end
+            end
+            
+            -- 3. Apply ke Specific User
+            local uid = plr.UserId
+            if specificEffects[uid] then
+                local eff = specificEffects[uid]
+                if eff.left then applyLeftLeg(plr.Character, true) end
+                if eff.right then applyRightLeg(plr.Character, true) end
+                if eff.headless then applyHeadless(plr.Character, true) end
+            end
+        end
+
+        -- 4. Apply ke Dummy/Inventory/Preview
+        for _, obj in pairs(Workspace:GetDescendants()) do
+            if isDummyCharacter(obj) then
+                if leftSelf or leftAll then applyLeftLeg(obj, true) end
+                if rightSelf or rightAll then applyRightLeg(obj, true) end
+                if headlessSelf or headlessAll then applyHeadless(obj, true) end
+            end
+        end
+    end
+end)
+
+-- ========== TABS CONTENT ==========
+local Tabs = { Player = Window:Tab({ Title = "Player", Icon = "user" }) }
+
+-- Section: Self & All
+Tabs.Player:Section({ Title = "Korblox Visuals (R6)", Icon = "user" })
+Tabs.Player:Toggle({ Title = "Left Korblox (Self)", Default = false, Callback = function(v) leftSelf = v end })
+Tabs.Player:Toggle({ Title = "Left Korblox (All)", Default = false, Callback = function(v) leftAll = v end })
+Tabs.Player:Toggle({ Title = "Right Korblox (Self)", Default = false, Callback = function(v) rightSelf = v end })
+Tabs.Player:Toggle({ Title = "Right Korblox (All)", Default = false, Callback = function(v) rightAll = v end })
+
+Tabs.Player:Section({ Title = "Headless", Icon = "eye-off" })
+Tabs.Player:Toggle({ Title = "Headless (Self)", Default = false, Callback = function(v) headlessSelf = v end })
+Tabs.Player:Toggle({ Title = "Headless (All)", Default = false, Callback = function(v) headlessAll = v end })
+
+-- Section: Specific User
+Tabs.Player:Section({ Title = "Apply to Specific User", Icon = "user-plus" })
+local targetUser = ""
+Tabs.Player:Input({ Title = "Enter Username", Placeholder = "target name...", Callback = function(v) targetUser = v end })
+
+local function getTarget()
+    for _, p in pairs(Players:GetPlayers()) do
+        if p.Name:lower() == targetUser:lower() or p.DisplayName:lower() == targetUser:lower() then return p end
+    end
+    return nil
+end
+
+Tabs.Player:Button({ Title = "Apply Left Korblox", Callback = function() 
+    local p = getTarget() 
+    if p then 
+        if not specificEffects[p.UserId] then specificEffects[p.UserId] = {} end
+        specificEffects[p.UserId].left = true 
+        WindUI:Notify({ Title = "Success", Content = "Applied to "..p.Name, Duration = 2 })
+    end
+end })
+
+Tabs.Player:Button({ Title = "Apply Right Korblox", Callback = function() 
+    local p = getTarget() 
+    if p then 
+        if not specificEffects[p.UserId] then specificEffects[p.UserId] = {} end
+        specificEffects[p.UserId].right = true 
+        WindUI:Notify({ Title = "Success", Content = "Applied to "..p.Name, Duration = 2 })
+    end
+end })
+
+Tabs.Player:Button({ Title = "Apply Headless", Callback = function() 
+    local p = getTarget() 
+    if p then 
+        if not specificEffects[p.UserId] then specificEffects[p.UserId] = {} end
+        specificEffects[p.UserId].headless = true 
+        WindUI:Notify({ Title = "Success", Content = "Applied to "..p.Name, Duration = 2 })
+    end
+end })
+
+Tabs.Player:Button({ Title = "Reset Specific User", Callback = function() 
+    local p = getTarget()
+    if p then 
+        specificEffects[p.UserId] = nil 
+        applyLeftLeg(p.Character, false) 
+        applyRightLeg(p.Character, false) 
+        applyHeadless(p.Character, false) 
+    end
+end })
+
+-- ========== TOGGLE UI ==========
+local uiVisible = true
+local function toggle()
+    uiVisible = not uiVisible
+    Window._Frame.Visible = uiVisible
+    ToggleButton.Text = uiVisible and "👁️" or "🔴"
+end
+ToggleButton.MouseButton1Click:Connect(toggle)
+game:GetService("UserInputService").InputBegan:Connect(function(i, g) if not g and (i.KeyCode == Enum.KeyCode.F6 or i.KeyCode == Enum.KeyCode.F2) then toggle() end end)
+
+WindUI:Notify({ Title = "Jano Korless", Content = "Script Ready Tanpa Morphing!", Duration = 5 })
